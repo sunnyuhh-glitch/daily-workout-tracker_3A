@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { loadExercises, saveExercises } from '../utils/storage';
 import {
   View,
   Text,
@@ -6,84 +7,11 @@ import {
   FlatList,
   StyleSheet,
   StatusBar,
-} from 'react-native';
+  Modal,
+  TextInput,
+  Alert,
+} from "react-native";
 import { SafeAreaView } from 'react-native-safe-area-context';
-
-// Hardcoded exercise data for the MCO1 prototype
-const exercises = [
-  {
-    id: '1',
-    name: 'Push-ups',
-    category: 'Chest',
-    equipment: 'Bodyweight',
-    sets: 3,
-    reps: 12,
-    icon: '💪',
-  },
-  {
-    id: '2',
-    name: 'Squats',
-    category: 'Legs',
-    equipment: 'Bodyweight',
-    sets: 3,
-    reps: 15,
-    icon: '🦵',
-  },
-  {
-    id: '3',
-    name: 'Lunges',
-    category: 'Legs',
-    equipment: 'Bodyweight',
-    sets: 3,
-    reps: 12,
-    icon: '🏃',
-  },
-  {
-    id: '4',
-    name: 'Plank',
-    category: 'Core',
-    equipment: 'Bodyweight',
-    sets: 3,
-    reps: 30,
-    icon: '⏱️',
-  },
-  {
-    id: '5',
-    name: 'Sit-ups',
-    category: 'Core',
-    equipment: 'Bodyweight',
-    sets: 3,
-    reps: 15,
-    icon: '🔥',
-  },
-  {
-    id: '6',
-    name: 'Jumping Jacks',
-    category: 'Cardio',
-    equipment: 'Bodyweight',
-    sets: 3,
-    reps: 20,
-    icon: '⭐',
-  },
-  {
-    id: '7',
-    name: 'Pull-ups',
-    category: 'Back',
-    equipment: 'Pull-up Bar',
-    sets: 3,
-    reps: 8,
-    icon: '🏋️',
-  },
-  {
-    id: '8',
-    name: 'Mountain Climbers',
-    category: 'Cardio',
-    equipment: 'Bodyweight',
-    sets: 3,
-    reps: 20,
-    icon: '⛰️',
-  },
-];
 
 const categories = [
   'All',
@@ -94,20 +22,270 @@ const categories = [
   'Back',
 ];
 
-export default function ExercisesScreen() {
-  const [selectedCategory, setSelectedCategory] =
-    useState('All');
+const DEFAULT_EXERCISES = [
+  {
+    id: 1,
+    name: 'Push-ups',
+    category: 'Chest',
+    equipment: 'None',
+    sets: 3,
+    reps: 12,
+    icon: '💪',
+  },
+  {
+    id: 2,
+    name: 'Squats',
+    category: 'Legs',
+    equipment: 'None',
+    sets: 3,
+    reps: 15,
+    icon: '💪',
+  },
+  {
+    id: 3,
+    name: 'Lunges',
+    category: 'Legs',
+    equipment: 'None',
+    sets: 3,
+    reps: 12,
+    icon: '💪',
+  },
+  {
+    id: 4,
+    name: 'Plank',
+    category: 'Core',
+    equipment: 'None',
+    sets: 3,
+    reps: 30,
+    icon: '💪',
+  },
+  {
+    id: 5,
+    name: 'Sit-ups',
+    category: 'Core',
+    equipment: 'None',
+    sets: 3,
+    reps: 15,
+    icon: '💪',
+  },
+  {
+    id: 6,
+    name: 'Jumping Jacks',
+    category: 'Cardio',
+    equipment: 'None',
+    sets: 3,
+    reps: 20,
+    icon: '💪',
+  },
+  {
+    id: 7,
+    name: 'Pull-ups',
+    category: 'Back',
+    equipment: 'Pull-up Bar',
+    sets: 3,
+    reps: 8,
+    icon: '💪',
+  },
+  {
+    id: 8,
+    name: 'Mountain Climbers',
+    category: 'Cardio',
+    equipment: 'None',
+    sets: 3,
+    reps: 20,
+    icon: '💪',
+  },
+];
 
-  // Show all exercises or only exercises from
-  // the selected category
+export default function ExercisesScreen() {
+  // State declarations
+  const [isLoadingExercises, setIsLoadingExercises] = useState(true);
+  const [exercises, setExercises] = useState([]);
+  const [selectedCategory, setSelectedCategory] = useState('All');
+  const [editingExercise, setEditingExercise] = useState(null);
+  const [addingExercise, setAddingExercise] = useState(false);
+
+  const [newExercise, setNewExercise] = useState({
+    name: "",
+    category: "",
+    equipment: "",
+    sets: "",
+    reps: "",
+  });
+
+  // Load saved exercises when the screen opens
+  useEffect(() => {
+    const initializeExercises = async () => {
+      try {
+        const savedExercises = await loadExercises();
+
+        if (savedExercises === null) {
+          await saveExercises(DEFAULT_EXERCISES);
+          setExercises(DEFAULT_EXERCISES);
+        } else {
+          setExercises(savedExercises);
+        }
+      } catch (error) {
+        console.error('Error initializing exercises:', error);
+        Alert.alert(
+          'Loading Error',
+          'Unable to load your exercise library.'
+        );
+      } finally {
+        setIsLoadingExercises(false);
+      }
+    };
+
+    initializeExercises();
+  }, []);
+
+  // Automatically save exercises whenever the library changes
+  useEffect(() => {
+    if (isLoadingExercises) {
+      return;
+    }
+
+    const persistExercises = async () => {
+      try {
+        await saveExercises(exercises);
+      } catch (error) {
+        console.error('Error saving exercises:', error);
+      }
+    };
+
+    persistExercises();
+  }, [exercises, isLoadingExercises]);
+
+  // Show all exercises or only exercises from the selected category
   const filteredExercises =
     selectedCategory === 'All'
       ? exercises
       : exercises.filter(
-          (exercise) =>
-            exercise.category === selectedCategory
+          (exercise) => exercise.category === selectedCategory
         );
 
+  // Select an exercise to edit
+  const handleEditExercise = (exercise) => {
+    setEditingExercise({ ...exercise });
+  };
+
+  // Open the Add Exercise modal
+  const handleAddExercise = () => {
+    setAddingExercise(true);
+  };
+
+  // Save a new exercise
+  const handleSaveNewExercise = () => {
+    // Validate required fields
+    if (
+      !newExercise.name.trim() ||
+      !newExercise.category.trim() ||
+      !newExercise.equipment.trim() ||
+      !newExercise.sets.trim() ||
+      !newExercise.reps.trim()
+    ) {
+      Alert.alert(
+        "Incomplete Form",
+        "Please fill in all exercise fields."
+      );
+      return;
+    }
+
+    // Validate sets and reps
+    if (
+      isNaN(Number(newExercise.sets)) ||
+      isNaN(Number(newExercise.reps)) ||
+      Number(newExercise.sets) <= 0 ||
+      Number(newExercise.reps) <= 0
+    ) {
+      Alert.alert(
+        "Invalid Input",
+        "Sets and reps must be positive numbers."
+      );
+      return;
+    }
+
+    // Create the new exercise
+    const exerciseToAdd = {
+      id: Date.now().toString(),
+      name: newExercise.name.trim(),
+      category: newExercise.category.trim(),
+      equipment: newExercise.equipment.trim(),
+      sets: Number(newExercise.sets),
+      reps: Number(newExercise.reps),
+      icon: "💪",
+    };
+
+    // Add exercise to the current exercise list
+    setExercises((currentExercises) => [
+      ...currentExercises,
+      exerciseToAdd,
+    ]);
+
+    // Reset the form
+    setNewExercise({
+      name: "",
+      category: "",
+      equipment: "",
+      sets: "",
+      reps: "",
+    });
+
+    // Close the modal
+    setAddingExercise(false);
+
+    // Show success message
+    Alert.alert(
+      "Exercise Added",
+      `${exerciseToAdd.name} has been added successfully!`
+    );
+  };
+
+  // Save the edited exercise
+  const handleSaveExercise = () => {
+    if (!editingExercise) return;
+
+    setExercises((currentExercises) =>
+      currentExercises.map((exercise) =>
+        exercise.id === editingExercise.id
+          ? {
+              ...editingExercise,
+              sets: Number(editingExercise.sets),
+              reps: Number(editingExercise.reps),
+            }
+          : exercise
+      )
+    );
+
+    setEditingExercise(null);
+  };
+
+  // Delete an exercise from the library
+  const handleDeleteExercise = (exercise) => {
+    Alert.alert(
+      "Delete Exercise",
+      `Are you sure you want to delete ${exercise.name}?`,
+      [
+        {
+          text: "Cancel",
+          style: "cancel",
+        },
+        {
+          text: "Delete",
+          style: "destructive",
+          onPress: () => {
+            setExercises((currentExercises) =>
+              currentExercises.filter(
+                (item) => item.id !== exercise.id
+              )
+            );
+          },
+        },
+      ]
+    );
+  };
+
+  // Display each exercise
   const renderExercise = ({ item }) => {
     return (
       <TouchableOpacity
@@ -145,15 +323,268 @@ export default function ExercisesScreen() {
           </View>
         </View>
 
-        <Text style={styles.arrow}>
-          ›
-        </Text>
+        <TouchableOpacity
+          style={styles.editButton}
+          onPress={() => handleEditExercise(item)}
+        >
+          <Text style={styles.editButtonText}>
+            Edit
+          </Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={styles.deleteButton}
+          onPress={() => handleDeleteExercise(item)}
+        >
+          <Text style={styles.deleteButtonText}>
+            Delete
+          </Text>
+        </TouchableOpacity>
       </TouchableOpacity>
     );
   };
 
   return (
     <SafeAreaView style={styles.container}>
+      {/* Edit Exercise Modal */}
+      <Modal
+        visible={editingExercise !== null}
+        animationType="slide"
+        transparent={true}
+        onRequestClose={() => setEditingExercise(null)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContent}>
+            <Text style={styles.modalTitle}>
+              Edit Exercise
+            </Text>
+
+            <Text style={styles.modalSubtitle}>
+              Update your exercise details.
+            </Text>
+
+            {editingExercise && (
+              <>
+                <Text style={styles.inputLabel}>
+                  Exercise Name
+                </Text>
+
+                <TextInput
+                  style={styles.modalInput}
+                  value={editingExercise.name}
+                  onChangeText={(value) =>
+                    setEditingExercise({
+                      ...editingExercise,
+                      name: value,
+                    })
+                  }
+                />
+
+                <Text style={styles.inputLabel}>
+                  Category
+                </Text>
+
+                <TextInput
+                  style={styles.modalInput}
+                  value={editingExercise.category}
+                  onChangeText={(value) =>
+                    setEditingExercise({
+                      ...editingExercise,
+                      category: value,
+                    })
+                  }
+                />
+
+                <Text style={styles.inputLabel}>
+                  Equipment
+                </Text>
+
+                <TextInput
+                  style={styles.modalInput}
+                  value={editingExercise.equipment}
+                  onChangeText={(value) =>
+                    setEditingExercise({
+                      ...editingExercise,
+                      equipment: value,
+                    })
+                  }
+                />
+
+                <Text style={styles.inputLabel}>
+                  Sets
+                </Text>
+
+                <TextInput
+                  style={styles.modalInput}
+                  value={String(editingExercise.sets)}
+                  keyboardType="numeric"
+                  onChangeText={(value) =>
+                    setEditingExercise({
+                      ...editingExercise,
+                      sets: value,
+                    })
+                  }
+                />
+
+                <Text style={styles.inputLabel}>
+                  Reps
+                </Text>
+
+                <TextInput
+                  style={styles.modalInput}
+                  value={String(editingExercise.reps)}
+                  keyboardType="numeric"
+                  onChangeText={(value) =>
+                    setEditingExercise({
+                      ...editingExercise,
+                      reps: value,
+                    })
+                  }
+                />
+              </>
+            )}
+
+            <View style={styles.modalButtons}>
+              <TouchableOpacity
+                style={styles.cancelButton}
+                onPress={() => setEditingExercise(null)}
+              >
+                <Text style={styles.cancelButtonText}>
+                  Cancel
+                </Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={styles.saveButton}
+                onPress={handleSaveExercise}
+              >
+                <Text style={styles.saveButtonText}>
+                  Save Changes
+                </Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Add Exercise Modal */}
+      <Modal
+        visible={addingExercise}
+        animationType="slide"
+        transparent={true}
+        onRequestClose={() => setAddingExercise(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContent}>
+            <Text style={styles.modalTitle}>
+              Add New Exercise
+            </Text>
+
+            <Text style={styles.modalSubtitle}>
+              Create your own exercise
+            </Text>
+
+            <TextInput
+              style={styles.modalInput}
+              placeholder="Enter exercise name"
+              value={newExercise.name}
+              onChangeText={(text) =>
+                setNewExercise({
+                  ...newExercise,
+                  name: text,
+                })
+              }
+            />
+
+            <Text style={styles.inputLabel}>
+              Category
+            </Text>
+
+            <TextInput
+              style={styles.modalInput}
+              placeholder="e.g. Chest, Legs, Core"
+              value={newExercise.category}
+              onChangeText={(text) =>
+                setNewExercise({
+                  ...newExercise,
+                  category: text,
+                })
+              }
+            />
+
+            <Text style={styles.inputLabel}>
+              Equipment
+            </Text>
+
+            <TextInput
+              style={styles.modalInput}
+              placeholder="e.g. None, Dumbbells"
+              value={newExercise.equipment}
+              onChangeText={(text) =>
+                setNewExercise({
+                  ...newExercise,
+                  equipment: text,
+                })
+              }
+            />
+
+            <Text style={styles.inputLabel}>
+              Sets
+            </Text>
+
+            <TextInput
+              style={styles.modalInput}
+              placeholder="Enter sets"
+              keyboardType="numeric"
+              value={newExercise.sets}
+              onChangeText={(text) =>
+                setNewExercise({
+                  ...newExercise,
+                  sets: text,
+                })
+              }
+            />
+
+            <Text style={styles.inputLabel}>
+              Reps
+            </Text>
+
+            <TextInput
+              style={styles.modalInput}
+              placeholder="Enter reps"
+              keyboardType="numeric"
+              value={newExercise.reps}
+              onChangeText={(text) =>
+                setNewExercise({
+                  ...newExercise,
+                  reps: text,
+                })
+              }
+            />
+
+            <View style={styles.modalButtons}>
+              <TouchableOpacity
+                style={styles.cancelButton}
+                onPress={() => setAddingExercise(false)}
+              >
+                <Text style={styles.cancelButtonText}>
+                  Cancel
+                </Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={styles.saveButton}
+                onPress={handleSaveNewExercise}
+              >
+                <Text style={styles.saveButtonText}>
+                  Add Exercise
+                </Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
+
       <StatusBar
         barStyle="dark-content"
         backgroundColor="#F5F7FB"
@@ -176,6 +607,15 @@ export default function ExercisesScreen() {
 
       {/* Category Filter */}
       <View style={styles.categorySection}>
+        <TouchableOpacity
+          style={styles.addExerciseButton}
+          onPress={handleAddExercise}
+        >
+          <Text style={styles.addExerciseButtonText}>
+            + Add Exercise
+          </Text>
+        </TouchableOpacity>
+
         <FlatList
           horizontal
           data={categories}
@@ -183,26 +623,21 @@ export default function ExercisesScreen() {
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.categoryList}
           renderItem={({ item }) => {
-            const isSelected =
-              selectedCategory === item;
+            const isSelected = selectedCategory === item;
 
             return (
               <TouchableOpacity
                 style={[
                   styles.categoryButton,
-                  isSelected &&
-                    styles.categoryButtonSelected,
+                  isSelected && styles.categoryButtonSelected,
                 ]}
-                onPress={() =>
-                  setSelectedCategory(item)
-                }
+                onPress={() => setSelectedCategory(item)}
                 activeOpacity={0.8}
               >
                 <Text
                   style={[
                     styles.categoryText,
-                    isSelected &&
-                      styles.categoryTextSelected,
+                    isSelected && styles.categoryTextSelected,
                   ]}
                 >
                   {item}
@@ -233,7 +668,7 @@ export default function ExercisesScreen() {
       <FlatList
         data={filteredExercises}
         renderItem={renderExercise}
-        keyExtractor={(item) => item.id}
+        keyExtractor={(item) => String(item.id)}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.exerciseList}
       />
@@ -401,5 +836,128 @@ const styles = StyleSheet.create({
     color: '#A5ACB8',
     fontSize: 27,
     marginLeft: 7,
+  },
+
+  editButton: {
+    backgroundColor: '#F2F3FF',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 10,
+    marginLeft: 8,
+  },
+
+  editButtonText: {
+    color: '#5B5FEF',
+    fontSize: 11,
+    fontWeight: 'bold',
+  },
+
+  deleteButton: {
+    backgroundColor: "#FFF0F0",
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 10,
+    marginLeft: 8,
+  },
+
+  deleteButtonText: {
+    color: "#E53935",
+    fontSize: 11,
+    fontWeight: "bold",
+  },
+
+  // Edit Modal Styles
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.45)',
+    justifyContent: 'center',
+    paddingHorizontal: 20,
+  },
+
+  modalContent: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 22,
+    padding: 22,
+  },
+
+  modalTitle: {
+    color: '#1D2A3A',
+    fontSize: 21,
+    fontWeight: 'bold',
+  },
+
+  modalSubtitle: {
+    color: '#929BAA',
+    fontSize: 12,
+    marginTop: 5,
+    marginBottom: 20,
+  },
+
+  inputLabel: {
+    color: '#1D2A3A',
+    fontSize: 12,
+    fontWeight: '600',
+    marginBottom: 6,
+  },
+
+  modalInput: {
+    backgroundColor: '#F5F7FB',
+    borderWidth: 1,
+    borderColor: '#E3E6EC',
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    color: '#1D2A3A',
+    fontSize: 13,
+    marginBottom: 14,
+  },
+
+  modalButtons: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    marginTop: 10,
+  },
+
+  cancelButton: {
+    backgroundColor: '#F2F3F6',
+    paddingHorizontal: 15,
+    paddingVertical: 12,
+    borderRadius: 12,
+    marginRight: 10,
+  },
+
+  cancelButtonText: {
+    color: '#727B8B',
+    fontSize: 12,
+    fontWeight: 'bold',
+  },
+
+  saveButton: {
+    backgroundColor: '#5B5FEF',
+    paddingHorizontal: 15,
+    paddingVertical: 12,
+    borderRadius: 12,
+  },
+
+  saveButtonText: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: 'bold',
+  },
+
+  addExerciseButton: {
+    backgroundColor: "#4CAF50",
+    padding: 14,
+    borderRadius: 12,
+    alignItems: "center",
+    marginHorizontal: 20,
+    marginTop: 10,
+    marginBottom: 15,
+  },
+
+  addExerciseButtonText: {
+    color: "#FFFFFF",
+    fontSize: 16,
+    fontWeight: "bold",
   },
 });

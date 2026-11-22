@@ -3,6 +3,9 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 // Key used to identify saved workout records in local storage
 const WORKOUTS_STORAGE_KEY = '@DailyWorkoutTracker:workouts';
 
+// Key used to identify saved exercise records in local storage
+const EXERCISES_STORAGE_KEY = '@DailyWorkoutTracker:exercises';
+
 // Save workout records to local storage
 export const saveWorkouts = async (workouts) => {
   try {
@@ -209,6 +212,37 @@ export const clearWorkouts = async () => {
     return true;
   } catch (error) {
     console.error('Error clearing workouts:', error);
+    throw error;
+  }
+};
+
+// Save exercise records to local storage
+export const saveExercises = async (exercises) => {
+  try {
+    const jsonValue = JSON.stringify(exercises);
+
+    await AsyncStorage.setItem(
+      EXERCISES_STORAGE_KEY,
+      jsonValue
+    );
+
+    return true;
+  } catch (error) {
+    console.error('Error saving exercises:', error);
+    throw error;
+  }
+};
+
+// Retrieve exercise records from local storage
+export const loadExercises = async () => {
+  try {
+    const jsonValue = await AsyncStorage.getItem(
+      EXERCISES_STORAGE_KEY
+    );
+
+    return jsonValue !== null ? JSON.parse(jsonValue) : null;
+  } catch (error) {
+    console.error('Error loading exercises:', error);
     throw error;
   }
 };
