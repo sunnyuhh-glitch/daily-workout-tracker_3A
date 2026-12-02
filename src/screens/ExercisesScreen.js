@@ -1,10 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { loadExercises, saveExercises } from '../utils/storage';
+import { fetchExercisesFromAPI } from '../utils/api';
 import {
   View,
   Text,
+  Image,
   TouchableOpacity,
   FlatList,
+  ActivityIndicator,
   StyleSheet,
   StatusBar,
   Modal,
@@ -104,6 +107,28 @@ export default function ExercisesScreen() {
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [editingExercise, setEditingExercise] = useState(null);
   const [addingExercise, setAddingExercise] = useState(false);
+  const [apiExercises, setApiExercises] = useState([]);
+  const [isLoadingAPI, setIsLoadingAPI] = useState(true);
+const [apiError, setApiError] = useState(null);
+
+useEffect(() => {
+  const fetchAPIExercises = async () => {
+    try {
+      setApiError(null);
+
+      const data = await fetchExercisesFromAPI();
+
+      setApiExercises(data);
+    } catch (error) {
+      console.error('Failed to load API exercises:', error);
+      setApiError('Unable to load exercises. Please check your internet connection.');
+    } finally {
+      setIsLoadingAPI(false);
+    }
+  };
+
+  fetchAPIExercises();
+}, []);
 
   const [newExercise, setNewExercise] = useState({
     name: "",
@@ -664,14 +689,85 @@ export default function ExercisesScreen() {
         </Text>
       </View>
 
-      {/* Exercise List */}
-      <FlatList
-        data={filteredExercises}
-        renderItem={renderExercise}
-        keyExtractor={(item) => String(item.id)}
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.exerciseList}
-      />
+    
+{/* Exercise List */}
+<FlatList
+  data={filteredExercises}
+  renderItem={renderExercise}
+  keyExtractor={(item) => String(item.id)}
+  showsVerticalScrollIndicator={false}
+  contentContainerStyle={styles.exerciseList}
+
+  ListFooterComponent={
+    <View style={{ marginTop: 20 }}>
+      <Text style={styles.listTitle}>
+        ExerciseDB Exercises
+      </Text>
+
+      <Text style={styles.subtitle}>
+        Exercises retrieved from the online API
+      </Text>
+
+      {isLoadingAPI ? (
+  <View style={{ padding: 20, alignItems: 'center' }}>
+    <ActivityIndicator size="large" color="#4CAF50" />
+
+    <Text style={{ marginTop: 10 }}>
+      Loading exercises from API...
+    </Text>
+  </View>
+) : apiError ? (
+  <View style={{ padding: 20, alignItems: 'center' }}>
+    <Text style={{ color: 'red', textAlign: 'center' }}>
+      {apiError}
+    </Text>
+  </View>
+) : (
+  apiExercises.slice(0, 20).map((item) => (
+  <View
+    key={item.exerciseId}
+    style={[
+      styles.exerciseCard,
+      {
+        flexDirection: 'column',
+        alignItems: 'stretch',
+      },
+    ]}
+  >
+    {/* Exercise GIF */}
+    <Image
+      source={{ uri: item.gifUrl }}
+      style={{
+        width: '100%',
+        height: 120,
+        borderRadius: 10,
+        marginBottom: 10,
+      }}
+      resizeMode="contain"
+    />
+
+    {/* Exercise Information */}
+    <View style={{ width: '100%' }}>
+      <Text style={styles.exerciseName}>
+        {item.name}
+      </Text>
+
+      <Text style={styles.exerciseMeta}>
+        Target Muscles: {item.targetMuscles?.join(', ') || 'Not specified'}
+      </Text>
+
+      <Text style={styles.exerciseMeta}>
+        Equipment: {item.equipments?.join(', ') || 'Not specified'}
+      </Text>
+    </View>
+
+  </View>
+))
+)}
+    </View>
+  }
+/>
+
     </SafeAreaView>
   );
 }
