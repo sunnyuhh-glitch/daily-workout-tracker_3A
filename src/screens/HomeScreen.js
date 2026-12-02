@@ -9,8 +9,62 @@ import {
 } from 'react-native';
 
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useWorkout } from '../context/WorkoutContext';
 
 export default function HomeScreen({ navigation }) {
+  const { workouts } = useWorkout();
+    // Total completed workout sessions
+const totalWorkouts = workouts.length;
+
+// Total sets from all completed workouts
+const totalSets = workouts.reduce(
+  (total, workout) => total + (workout.totalSets || 0),
+  0
+);
+
+// Total repetitions from all completed workouts
+const totalReps = workouts.reduce(
+  (total, workout) => total + (workout.totalReps || 0),
+  0
+);
+
+// Today's completed workouts
+const today = new Date().toDateString();
+
+const todaysWorkouts = workouts.filter(
+  (workout) =>
+    new Date(workout.date).toDateString() === today
+);
+
+// Today's total sets
+const todaysSets = todaysWorkouts.reduce(
+  (total, workout) => total + (workout.totalSets || 0),
+  0
+);
+
+// Today's total repetitions
+const todaysReps = todaysWorkouts.reduce(
+  (total, workout) => total + (workout.totalReps || 0),
+  0
+);
+
+// Daily goal progress (10 sets)
+const dailyGoal = 10;
+
+const goalPercentage = Math.min(
+  Math.round((todaysSets / dailyGoal) * 100),
+  100
+);
+
+// Get the three most recent workouts
+const recentWorkouts = [...workouts]
+  .sort(
+    (a, b) =>
+      new Date(b.date).getTime() -
+      new Date(a.date).getTime()
+  )
+  .slice(0, 3);
+
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar
@@ -54,7 +108,7 @@ export default function HomeScreen({ navigation }) {
           <View style={styles.progressStats}>
             <View style={styles.progressStat}>
               <Text style={styles.progressNumber}>
-                3
+                {todaysSets}
               </Text>
 
               <Text style={styles.progressStatLabel}>
@@ -66,7 +120,7 @@ export default function HomeScreen({ navigation }) {
 
             <View style={styles.progressStat}>
               <Text style={styles.progressNumber}>
-                3
+                {todaysReps}
               </Text>
 
               <Text style={styles.progressStatLabel}>
@@ -81,12 +135,17 @@ export default function HomeScreen({ navigation }) {
             </Text>
 
             <Text style={styles.goalPercent}>
-              0%
+              {goalPercentage}%
             </Text>
           </View>
 
           <View style={styles.progressBarBackground}>
-            <View style={styles.progressBarFill} />
+            <View
+  style={[
+    styles.progressBarFill,
+    { width: `${goalPercentage}%` },
+  ]}
+/>
           </View>
         </View>
 
@@ -104,7 +163,7 @@ export default function HomeScreen({ navigation }) {
             </View>
 
             <Text style={styles.statNumber}>
-              0
+              {totalWorkouts}
             </Text>
 
             <Text style={styles.statTitle}>
@@ -136,6 +195,60 @@ export default function HomeScreen({ navigation }) {
             </Text>
           </View>
         </View>
+
+{/* Recent Workout Activity */}
+<View style={styles.recentSection}>
+  <View style={styles.recentHeader}>
+    <Text style={styles.sectionTitle}>
+      Recent Activity
+    </Text>
+
+    <TouchableOpacity
+      onPress={() => navigation.navigate('History')}
+    >
+      <Text style={styles.viewAllText}>
+        View All
+      </Text>
+    </TouchableOpacity>
+  </View>
+
+  {recentWorkouts.length > 0 ? (
+    recentWorkouts.map((workout) => (
+      <View
+        key={workout.id}
+        style={styles.recentWorkoutCard}
+      >
+        <View style={styles.recentWorkoutIcon}>
+          <Text style={{ fontSize: 20 }}>🏋️</Text>
+        </View>
+
+        <View style={styles.recentWorkoutInfo}>
+          <Text style={styles.recentWorkoutName}>
+            {workout.workoutName}
+          </Text>
+
+          <Text style={styles.recentWorkoutDate}>
+            {new Date(workout.date).toLocaleDateString()}
+          </Text>
+
+          <Text style={styles.recentWorkoutStats}>
+            {workout.totalSets || 0} Sets · {workout.totalReps || 0} Reps
+          </Text>
+        </View>
+
+        <Text style={styles.completedLabel}>
+          Done
+        </Text>
+      </View>
+    ))
+  ) : (
+    <View style={styles.emptyRecentCard}>
+      <Text style={styles.emptyRecentText}>
+        No recent workouts yet. Complete a workout to see your activity here!
+      </Text>
+    </View>
+  )}
+</View>
 
         {/* Start Workout Card */}
         <View style={styles.startCard}>
@@ -464,4 +577,84 @@ const styles = StyleSheet.create({
     lineHeight: 15,
     marginTop: 3,
   },
+
+recentSection: {
+  marginBottom: 25,
+},
+
+recentHeader: {
+  flexDirection: 'row',
+  justifyContent: 'space-between',
+  alignItems: 'center',
+},
+
+viewAllText: {
+  color: '#5B5FEF',
+  fontSize: 11,
+  fontWeight: 'bold',
+},
+
+recentWorkoutCard: {
+  backgroundColor: '#FFFFFF',
+  borderRadius: 15,
+  padding: 13,
+  marginBottom: 10,
+  flexDirection: 'row',
+  alignItems: 'center',
+},
+
+recentWorkoutIcon: {
+  width: 43,
+  height: 43,
+  borderRadius: 12,
+  backgroundColor: '#EEEEFF',
+  justifyContent: 'center',
+  alignItems: 'center',
+  marginRight: 12,
+},
+
+recentWorkoutInfo: {
+  flex: 1,
+},
+
+recentWorkoutName: {
+  color: '#1D2A3A',
+  fontSize: 12,
+  fontWeight: 'bold',
+},
+
+recentWorkoutDate: {
+  color: '#929BAA',
+  fontSize: 9,
+  marginTop: 3,
+},
+
+recentWorkoutStats: {
+  color: '#7A8494',
+  fontSize: 10,
+  marginTop: 4,
+},
+
+completedLabel: {
+  color: '#28A86B',
+  fontSize: 10,
+  fontWeight: 'bold',
+},
+
+emptyRecentCard: {
+  backgroundColor: '#FFFFFF',
+  borderRadius: 15,
+  padding: 18,
+  alignItems: 'center',
+},
+
+emptyRecentText: {
+  color: '#929BAA',
+  fontSize: 11,
+  textAlign: 'center',
+  lineHeight: 17,
+},  
+  
+
 });
+
