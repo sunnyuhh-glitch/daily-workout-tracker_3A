@@ -1,6 +1,7 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import { loadExercises } from '../utils/storage';
+import { fetchExercisesFromAPI } from '../utils/api';
 import {
   View,
   Text,
@@ -9,6 +10,7 @@ import {
   FlatList,
   StyleSheet,
   StatusBar,
+  ActivityIndicator,
 } from 'react-native';
 
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -18,6 +20,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 export default function StartWorkoutScreen({ navigation }) {
     const [exercises, setExercises] = useState([]);
   const [isLoadingExercises, setIsLoadingExercises] = useState(true);
+  const [apiExercises, setApiExercises] = useState([]);
+const [isLoadingAPI, setIsLoadingAPI] = useState(true);
+const [apiError, setApiError] = useState(null);
 
   // Load the latest saved exercise library whenever this screen opens
   useFocusEffect(
@@ -51,6 +56,28 @@ export default function StartWorkoutScreen({ navigation }) {
       };
     }, [])
   );
+
+  useEffect(() => {
+  const getAPIExercises = async () => {
+    try {
+      setApiError(null);
+
+      const data = await fetchExercisesFromAPI();
+
+      setApiExercises(data);
+    } catch (error) {
+      console.error('Failed to load API exercises:', error);
+
+      setApiError(
+        'Unable to load online exercises. Please check your internet connection.'
+      );
+    } finally {
+      setIsLoadingAPI(false);
+    }
+  };
+
+  getAPIExercises();
+}, []);
   const [workoutName, setWorkoutName] =
     useState("Today's Workout");
 
@@ -207,6 +234,51 @@ return (
       </Text>
     </View>
   }
+  ListFooterComponent={
+  <View style={{ marginTop: 20, paddingBottom: 15 }}>
+    <Text style={styles.sectionLabel}>
+      ExerciseDB Exercises
+    </Text>
+
+    <Text style={styles.subtitle}>
+      Explore additional exercises from the online library.
+    </Text>
+
+    {isLoadingAPI ? (
+      <View style={{ padding: 20, alignItems: 'center' }}>
+        <ActivityIndicator size="large" color="#5B5FEF" />
+        <Text style={{ marginTop: 10, color: '#7A8494' }}>
+          Loading online exercises...
+        </Text>
+      </View>
+    ) : apiError ? (
+      <Text style={{ color: 'red', padding: 15 }}>
+        {apiError}
+      </Text>
+    ) : (
+      apiExercises.slice(0, 20).map((item) => {
+  const workoutExercise = {
+    id: `api-${item.exerciseId}`,
+    name: item.name,
+    category:
+      item.bodyParts?.[0] ||
+      item.targetMuscles?.[0] ||
+      'Other',
+    equipment: item.equipments?.join(', ') || 'None',
+    sets: 3,
+    reps: 12,
+    icon: '💪',
+  };
+
+  return (
+    <React.Fragment key={workoutExercise.id}>
+      {renderExercise({ item: workoutExercise })}
+    </React.Fragment>
+  );
+})
+    )}
+  </View>
+} 
 />
 
         {/* Bottom Actions */}
