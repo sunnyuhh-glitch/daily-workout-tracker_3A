@@ -1,4 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useCallback } from 'react';
+import { useFocusEffect } from '@react-navigation/native';
+import { loadExercises } from '../utils/storage';
 import {
   View,
   Text,
@@ -11,74 +13,44 @@ import {
 
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-const exercises = [
-  {
-    id: '1',
-    name: 'Push-ups',
-    category: 'Chest',
-    sets: 3,
-    reps: 12,
-    icon: '💪',
-  },
-  {
-    id: '2',
-    name: 'Squats',
-    category: 'Legs',
-    sets: 3,
-    reps: 15,
-    icon: '🦵',
-  },
-  {
-    id: '3',
-    name: 'Lunges',
-    category: 'Legs',
-    sets: 3,
-    reps: 12,
-    icon: '🏃',
-  },
-  {
-    id: '4',
-    name: 'Plank',
-    category: 'Core',
-    sets: 3,
-    reps: 30,
-    icon: '⏱️',
-  },
-  {
-    id: '5',
-    name: 'Sit-ups',
-    category: 'Core',
-    sets: 3,
-    reps: 15,
-    icon: '🔥',
-  },
-  {
-    id: '6',
-    name: 'Jumping Jacks',
-    category: 'Cardio',
-    sets: 3,
-    reps: 20,
-    icon: '⭐',
-  },
-  {
-    id: '7',
-    name: 'Pull-ups',
-    category: 'Back',
-    sets: 3,
-    reps: 8,
-    icon: '🏋️',
-  },
-  {
-    id: '8',
-    name: 'Mountain Climbers',
-    category: 'Cardio',
-    sets: 3,
-    reps: 20,
-    icon: '⛰️',
-  },
-];
+
 
 export default function StartWorkoutScreen({ navigation }) {
+    const [exercises, setExercises] = useState([]);
+  const [isLoadingExercises, setIsLoadingExercises] = useState(true);
+
+  // Load the latest saved exercise library whenever this screen opens
+  useFocusEffect(
+    useCallback(() => {
+      let isActive = true;
+
+      const getSavedExercises = async () => {
+        try {
+          setIsLoadingExercises(true);
+
+          const savedExercises = await loadExercises();
+
+          if (isActive) {
+            setExercises(
+              Array.isArray(savedExercises) ? savedExercises : []
+            );
+          }
+        } catch (error) {
+          console.error('Error loading workout exercises:', error);
+        } finally {
+          if (isActive) {
+            setIsLoadingExercises(false);
+          }
+        }
+      };
+
+      getSavedExercises();
+
+      return () => {
+        isActive = false;
+      };
+    }, [])
+  );
   const [workoutName, setWorkoutName] =
     useState("Today's Workout");
 
@@ -220,13 +192,22 @@ return (
         </View>
 
         {/* Exercise List */}
-        <FlatList
-          data={exercises}
-          renderItem={renderExercise}
-          keyExtractor={(item) => item.id}
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={styles.listContent}
-        />
+       <FlatList
+  data={exercises}
+  renderItem={renderExercise}
+  keyExtractor={(item) => String(item.id)}
+  showsVerticalScrollIndicator={false}
+  contentContainerStyle={styles.listContent}
+  ListEmptyComponent={
+    <View style={{ alignItems: 'center', padding: 25 }}>
+      <Text style={{ color: '#7A8494', fontSize: 12 }}>
+        {isLoadingExercises
+          ? 'Loading your exercise library...'
+          : 'No exercises available. Add exercises from the Exercise Library.'}
+      </Text>
+    </View>
+  }
+/>
 
         {/* Bottom Actions */}
         <View style={styles.actions}>
