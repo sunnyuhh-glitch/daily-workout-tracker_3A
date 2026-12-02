@@ -8,8 +8,57 @@ import {
 } from 'react-native';
 
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useWorkout } from '../context/WorkoutContext';
 
 export default function ProfileScreen() {
+  const { workouts } = useWorkout();
+    // Total completed workouts
+  const totalWorkouts = workouts.length;
+
+  // Total repetitions from all workouts
+  const totalReps = workouts.reduce(
+    (total, workout) => total + (workout.totalReps || 0),
+    0
+  );
+
+  // Get unique workout dates
+  const workoutDates = [
+    ...new Set(
+      workouts.map(workout =>
+        new Date(workout.date).toDateString()
+      )
+    ),
+  ];
+
+  // Calculate consecutive workout days
+  const today = new Date();
+  const yesterday = new Date();
+  yesterday.setDate(today.getDate() - 1);
+
+  let dayStreak = 0;
+
+  const todayString = today.toDateString();
+  const yesterdayString = yesterday.toDateString();
+
+  if (
+    workoutDates.includes(todayString) ||
+    workoutDates.includes(yesterdayString)
+  ) {
+    const sortedDates = workoutDates
+      .map(date => new Date(date))
+      .sort((a, b) => b.getTime() - a.getTime());
+
+    let expectedDate = new Date(sortedDates[0]);
+
+    for (const date of sortedDates) {
+      if (date.toDateString() === expectedDate.toDateString()) {
+        dayStreak++;
+        expectedDate.setDate(expectedDate.getDate() - 1);
+      } else {
+        break;
+      }
+    }
+  }
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar
@@ -97,7 +146,7 @@ export default function ProfileScreen() {
             </View>
 
             <Text style={styles.statNumber}>
-              0
+              {totalWorkouts}
             </Text>
 
             <Text style={styles.statLabel}>
@@ -113,7 +162,7 @@ export default function ProfileScreen() {
             </View>
 
             <Text style={styles.statNumber}>
-              0
+              {totalReps}
             </Text>
 
             <Text style={styles.statLabel}>
@@ -129,7 +178,7 @@ export default function ProfileScreen() {
             </View>
 
             <Text style={styles.statNumber}>
-              0
+              {dayStreak}
             </Text>
 
             <Text style={styles.statLabel}>
