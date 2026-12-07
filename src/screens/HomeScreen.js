@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useState, useEffect, useCallback  } from 'react';
+
 import {
   View,
   Text,
@@ -10,9 +11,38 @@ import {
 
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useWorkout } from '../context/WorkoutContext';
+import { loadProfileSettings } from '../utils/storage';
+import { useFocusEffect } from '@react-navigation/native';
 
 export default function HomeScreen({ navigation }) {
   const { workouts } = useWorkout();
+
+  
+  // User profile settings
+const [userName, setUserName] = useState('Sunny Corpin');
+const [dailyGoal, setDailyGoal] = useState(10);
+
+// Load saved profile settings
+// Reload profile settings whenever Home receives focus
+useFocusEffect(
+  useCallback(() => {
+    const getProfileSettings = async () => {
+      try {
+        const settings = await loadProfileSettings();
+
+        setUserName(settings.name);
+        setDailyGoal(settings.dailyGoal);
+      } catch (error) {
+        console.error('Error loading profile settings:', error);
+      }
+    };
+
+    getProfileSettings();
+  }, [])
+);
+
+  
+
     // Total completed workout sessions
 const totalWorkouts = workouts.length;
 
@@ -48,8 +78,7 @@ const todaysReps = todaysWorkouts.reduce(
   0
 );
 
-// Daily goal progress (10 sets)
-const dailyGoal = 10;
+
 
 const goalPercentage = Math.min(
   Math.round((todaysSets / dailyGoal) * 100),
@@ -83,9 +112,9 @@ const recentWorkouts = [...workouts]
               DAILY WORKOUT
             </Text>
 
-            <Text style={styles.greeting}>
-              Good evening! 👋
-            </Text>
+           <Text style={styles.greeting}>
+  Good evening, {userName}! 👋
+</Text>
 
             <Text style={styles.subtitle}>
               Ready to get stronger today?
@@ -131,8 +160,8 @@ const recentWorkouts = [...workouts]
 
           <View style={styles.goalHeader}>
             <Text style={styles.goalText}>
-              Daily Goal: 10 sets
-            </Text>
+  Daily Goal: {dailyGoal} sets
+</Text>
 
             <Text style={styles.goalPercent}>
               {goalPercentage}%
