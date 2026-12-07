@@ -6,6 +6,15 @@ const WORKOUTS_STORAGE_KEY = '@DailyWorkoutTracker:workouts';
 // Key used to identify saved exercise records in local storage
 const EXERCISES_STORAGE_KEY = '@DailyWorkoutTracker:exercises';
 
+// Key used to identify saved profile settings
+const PROFILE_STORAGE_KEY = '@DailyWorkoutTracker:profile';
+
+// Default profile settings
+const DEFAULT_PROFILE_SETTINGS = {
+  name: 'Sunny Corpin',
+  dailyGoal: 10,
+};
+
 // Save workout records to local storage
 export const saveWorkouts = async (workouts) => {
   try {
@@ -243,6 +252,54 @@ export const loadExercises = async () => {
     return jsonValue !== null ? JSON.parse(jsonValue) : null;
   } catch (error) {
     console.error('Error loading exercises:', error);
+    throw error;
+  }
+};
+
+// Save user profile settings to local storage
+export const saveProfileSettings = async (settings) => {
+  try {
+    if (
+      !settings ||
+      typeof settings !== 'object' ||
+      Array.isArray(settings)
+    ) {
+      throw new Error('Invalid profile settings.');
+    }
+
+    const jsonValue = JSON.stringify(settings);
+
+    await AsyncStorage.setItem(
+      PROFILE_STORAGE_KEY,
+      jsonValue
+    );
+
+    return true;
+  } catch (error) {
+    console.error('Error saving profile settings:', error);
+    throw error;
+  }
+};
+
+// Retrieve user profile settings from local storage
+export const loadProfileSettings = async () => {
+  try {
+    const jsonValue = await AsyncStorage.getItem(
+      PROFILE_STORAGE_KEY
+    );
+
+    if (jsonValue === null) {
+      return DEFAULT_PROFILE_SETTINGS;
+    }
+
+    const savedSettings = JSON.parse(jsonValue);
+
+    return {
+      ...DEFAULT_PROFILE_SETTINGS,
+      ...savedSettings,
+    };
+  } catch (error) {
+    console.error('Error loading profile settings:', error);
     throw error;
   }
 };
