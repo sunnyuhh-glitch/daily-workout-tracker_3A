@@ -25,6 +25,8 @@ export default function ProfileScreen() {
 const [userName, setUserName] = useState('Sunny Corpin');
 const [editedName, setEditedName] = useState('');
 const [isEditModalVisible, setIsEditModalVisible] = useState(false);
+const [dailyGoal, setDailyGoal] = useState(10);
+const [editedDailyGoal, setEditedDailyGoal] = useState('10');
 
 // Load saved profile settings
 useEffect(() => {
@@ -32,6 +34,7 @@ useEffect(() => {
     try {
       const settings = await loadProfileSettings();
       setUserName(settings.name);
+setDailyGoal(settings.dailyGoal);
     } catch (error) {
       console.error('Error loading profile:', error);
     }
@@ -43,29 +46,45 @@ useEffect(() => {
 // Open Edit Profile modal
 const openEditProfile = () => {
   setEditedName(userName);
+  setEditedDailyGoal(String(dailyGoal));
   setIsEditModalVisible(true);
 };
 
 // Save updated profile name
 const handleSaveName = async () => {
   const trimmedName = editedName.trim();
+  const goalNumber = Number(editedDailyGoal);
 
+  // Validate name
   if (!trimmedName) {
+    return;
+  }
+
+  // Validate daily goal
+  if (
+    !Number.isInteger(goalNumber) ||
+    goalNumber < 1 ||
+    goalNumber > 1000
+  ) {
     return;
   }
 
   try {
     const currentSettings = await loadProfileSettings();
 
-    await saveProfileSettings({
+    const updatedSettings = {
       ...currentSettings,
       name: trimmedName,
-    });
+      dailyGoal: goalNumber,
+    };
+
+    await saveProfileSettings(updatedSettings);
 
     setUserName(trimmedName);
+    setDailyGoal(goalNumber);
     setIsEditModalVisible(false);
   } catch (error) {
-    console.error('Error updating profile name:', error);
+    console.error('Error updating profile:', error);
   }
 };
     // Total completed workouts
@@ -188,7 +207,7 @@ const handleSaveName = async () => {
 
           <View style={styles.goalValueContainer}>
             <Text style={styles.goalNumber}>
-              20
+              {dailyGoal}
             </Text>
 
             <Text style={styles.goalUnit}>
@@ -329,10 +348,28 @@ const handleSaveName = async () => {
         autoCapitalize="words"
       />
 
+      <Text style={styles.inputLabel}>
+  Daily Goal (Sets)
+</Text>
+
+<TextInput
+  style={styles.nameInput}
+  value={editedDailyGoal}
+  onChangeText={setEditedDailyGoal}
+  placeholder="Enter daily goal"
+  keyboardType="number-pad"
+  maxLength={4}
+/>
+
       <TouchableOpacity
         style={styles.saveButton}
         onPress={handleSaveName}
-        disabled={!editedName.trim()}
+        disabled={
+  !editedName.trim() ||
+  !Number.isInteger(Number(editedDailyGoal)) ||
+  Number(editedDailyGoal) < 1 ||
+  Number(editedDailyGoal) > 1000
+}
       >
         <Text style={styles.saveButtonText}>
           Save Changes
