@@ -271,56 +271,6 @@ const handleSaveName = async () => {
           </View>
         </View>
 
-        {/* About App */}
-        <Text style={styles.sectionTitle}>
-          About This App
-        </Text>
-
-        <View style={styles.aboutCard}>
-          <View style={styles.appIcon}>
-            <Text style={styles.appEmoji}>
-              🏋️
-            </Text>
-          </View>
-
-          <View style={styles.aboutContent}>
-            <Text style={styles.appName}>
-              Daily Workout & Rep Tracker
-            </Text>
-
-            <Text style={styles.aboutDescription}>
-              A simple mobile workout prototype for
-              selecting exercises, tracking sets and
-              repetitions, and reviewing workout
-              activity.
-            </Text>
-
-            <View style={styles.versionBadge}>
-              <Text style={styles.versionText}>
-                MCO1 Prototype • Version 1.0
-              </Text>
-            </View>
-          </View>
-        </View>
-
-        {/* Prototype Information */}
-        <View style={styles.infoCard}>
-          <Text style={styles.infoIcon}>
-            ℹ️
-          </Text>
-
-          <View style={styles.infoContent}>
-            <Text style={styles.infoTitle}>
-              Prototype Mode
-            </Text>
-
-            <Text style={styles.infoText}>
-              Workout data is temporary and resets
-              when the application reloads. Persistent
-              storage is planned for the full version.
-            </Text>
-          </View>
-        </View>
 
         {/* Edit Profile Modal */}
 <Modal
@@ -565,90 +515,7 @@ const styles = StyleSheet.create({
     fontSize: 8,
     marginTop: 3,
   },
-
-  aboutCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 18,
-    padding: 16,
-    flexDirection: 'row',
-    marginBottom: 14,
-  },
-
-  appIcon: {
-    width: 50,
-    height: 50,
-    borderRadius: 15,
-    backgroundColor: '#EEEEFF',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: 13,
-  },
-
-  appEmoji: {
-    fontSize: 23,
-  },
-
-  aboutContent: {
-    flex: 1,
-  },
-
-  appName: {
-    color: '#1D2A3A',
-    fontSize: 13,
-    fontWeight: 'bold',
-  },
-
-  aboutDescription: {
-    color: '#8B94A3',
-    fontSize: 9,
-    lineHeight: 14,
-    marginTop: 5,
-  },
-
-  versionBadge: {
-    alignSelf: 'flex-start',
-    backgroundColor: '#F2F3FF',
-    borderRadius: 8,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    marginTop: 9,
-  },
-
-  versionText: {
-    color: '#5B5FEF',
-    fontSize: 8,
-    fontWeight: '600',
-  },
-
-  infoCard: {
-    backgroundColor: '#FFF8E6',
-    borderRadius: 16,
-    padding: 14,
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-  },
-
-  infoIcon: {
-    fontSize: 18,
-    marginRight: 10,
-  },
-
-  infoContent: {
-    flex: 1,
-  },
-
-  infoTitle: {
-    color: '#756126',
-    fontSize: 11,
-    fontWeight: 'bold',
-  },
-
-  infoText: {
-    color: '#8D7B4B',
-    fontSize: 9,
-    lineHeight: 14,
-    marginTop: 3,
-  },
+  
   editProfileButton: {
   backgroundColor: '#EEEEFF',
   paddingVertical: 10,
