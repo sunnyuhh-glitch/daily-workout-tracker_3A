@@ -1,17 +1,73 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react'; 
 import {
   View,
   Text,
   ScrollView,
   StyleSheet,
   StatusBar,
+  Modal,
+  TextInput,
+  TouchableOpacity,
 } from 'react-native';
+
+import {
+  loadProfileSettings,
+  saveProfileSettings,
+} from '../utils/storage';
 
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useWorkout } from '../context/WorkoutContext';
 
 export default function ProfileScreen() {
   const { workouts } = useWorkout();
+
+  // Profile settings
+const [userName, setUserName] = useState('Sunny Corpin');
+const [editedName, setEditedName] = useState('');
+const [isEditModalVisible, setIsEditModalVisible] = useState(false);
+
+// Load saved profile settings
+useEffect(() => {
+  const getProfileSettings = async () => {
+    try {
+      const settings = await loadProfileSettings();
+      setUserName(settings.name);
+    } catch (error) {
+      console.error('Error loading profile:', error);
+    }
+  };
+
+  getProfileSettings();
+}, []);
+
+// Open Edit Profile modal
+const openEditProfile = () => {
+  setEditedName(userName);
+  setIsEditModalVisible(true);
+};
+
+// Save updated profile name
+const handleSaveName = async () => {
+  const trimmedName = editedName.trim();
+
+  if (!trimmedName) {
+    return;
+  }
+
+  try {
+    const currentSettings = await loadProfileSettings();
+
+    await saveProfileSettings({
+      ...currentSettings,
+      name: trimmedName,
+    });
+
+    setUserName(trimmedName);
+    setIsEditModalVisible(false);
+  } catch (error) {
+    console.error('Error updating profile name:', error);
+  }
+};
     // Total completed workouts
   const totalWorkouts = workouts.length;
 
@@ -93,9 +149,9 @@ export default function ProfileScreen() {
             </Text>
           </View>
 
-          <Text style={styles.userName}>
-            Sunny Corpin
-          </Text>
+         <Text style={styles.userName}>
+  {userName}
+</Text>
 
           <View style={styles.levelBadge}>
             <Text style={styles.levelText}>
@@ -107,6 +163,15 @@ export default function ProfileScreen() {
             Keep moving, stay consistent, and build
             stronger habits one workout at a time.
           </Text>
+
+          <TouchableOpacity
+  style={styles.editProfileButton}
+  onPress={openEditProfile}
+>
+  <Text style={styles.editProfileButtonText}>
+    ✏️ Edit Profile
+  </Text>
+</TouchableOpacity>
         </View>
 
         {/* Daily Goal */}
@@ -237,6 +302,54 @@ export default function ProfileScreen() {
             </Text>
           </View>
         </View>
+
+        {/* Edit Profile Modal */}
+<Modal
+  visible={isEditModalVisible}
+  transparent
+  animationType="slide"
+  onRequestClose={() => setIsEditModalVisible(false)}
+>
+  <View style={styles.modalOverlay}>
+    <View style={styles.modalCard}>
+      <Text style={styles.modalTitle}>
+        Edit Profile
+      </Text>
+
+      <Text style={styles.inputLabel}>
+        Your Name
+      </Text>
+
+      <TextInput
+        style={styles.nameInput}
+        value={editedName}
+        onChangeText={setEditedName}
+        placeholder="Enter your name"
+        maxLength={40}
+        autoCapitalize="words"
+      />
+
+      <TouchableOpacity
+        style={styles.saveButton}
+        onPress={handleSaveName}
+        disabled={!editedName.trim()}
+      >
+        <Text style={styles.saveButtonText}>
+          Save Changes
+        </Text>
+      </TouchableOpacity>
+
+      <TouchableOpacity
+        style={styles.cancelButton}
+        onPress={() => setIsEditModalVisible(false)}
+      >
+        <Text style={styles.cancelButtonText}>
+          Cancel
+        </Text>
+      </TouchableOpacity>
+    </View>
+  </View>
+</Modal>
       </ScrollView>
     </SafeAreaView>
   );
@@ -499,4 +612,82 @@ const styles = StyleSheet.create({
     lineHeight: 14,
     marginTop: 3,
   },
+  editProfileButton: {
+  backgroundColor: '#EEEEFF',
+  paddingVertical: 10,
+  paddingHorizontal: 20,
+  borderRadius: 12,
+  marginTop: 15,
+},
+
+editProfileButtonText: {
+  color: '#5B5FEF',
+  fontSize: 12,
+  fontWeight: 'bold',
+},
+
+modalOverlay: {
+  flex: 1,
+  backgroundColor: 'rgba(0,0,0,0.45)',
+  justifyContent: 'center',
+  alignItems: 'center',
+  padding: 20,
+},
+
+modalCard: {
+  width: '100%',
+  backgroundColor: '#FFFFFF',
+  borderRadius: 20,
+  padding: 22,
+},
+
+modalTitle: {
+  fontSize: 20,
+  fontWeight: 'bold',
+  color: '#1D2A3A',
+  marginBottom: 20,
+},
+
+inputLabel: {
+  fontSize: 12,
+  fontWeight: '600',
+  color: '#4B5563',
+  marginBottom: 8,
+},
+
+nameInput: {
+  borderWidth: 1,
+  borderColor: '#DDE1EA',
+  borderRadius: 12,
+  paddingHorizontal: 14,
+  paddingVertical: 12,
+  fontSize: 14,
+  color: '#1D2A3A',
+  marginBottom: 18,
+},
+
+saveButton: {
+  backgroundColor: '#5B5FEF',
+  paddingVertical: 14,
+  borderRadius: 12,
+  alignItems: 'center',
+},
+
+saveButtonText: {
+  color: '#FFFFFF',
+  fontSize: 13,
+  fontWeight: 'bold',
+},
+
+cancelButton: {
+  paddingVertical: 12,
+  alignItems: 'center',
+  marginTop: 5,
+},
+
+cancelButtonText: {
+  color: '#7A8494',
+  fontSize: 13,
+  fontWeight: '600',
+},
 });
